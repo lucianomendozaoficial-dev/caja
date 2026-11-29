@@ -1661,6 +1661,11 @@ const UI = (() => {
       cajaChannel = sb.channel('caja:' + TENANT.id);
       cajaChannel.on('broadcast', { event: 'pending' }, () => {
         SaleScan.loadPending();
+        try {
+          if (document.hidden && window.Notification && Notification.permission === 'granted') {
+            new Notification('Venta esperando confirmación', { body: 'Entró una venta nueva de Zuma.', icon: 'icon-192.png' });
+          }
+        } catch (e) {}
       });
       cajaChannel.subscribe();
     } catch (e) {}
