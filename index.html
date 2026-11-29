@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2563EB">
+<meta name="description" content="Caja · Mendoza Pay: QR de la cajera para autorizar el pago, vuelto y cierre de caja.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caja">
+<meta name="robots" content="noindex, nofollow">
+<title>Caja · Mendoza Pay</title>
+<link rel="manifest" href="manifest.json">
+<script src="pwa.js" defer data-app="Caja"></script>
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="caja.css">
+</head>
+<body>
+<!-- ================================================================
+     PANTALLA DE REPARACIÓN
+     Se muestra sola si la app no llegó a arrancar (copia vieja en el
+     dispositivo, service worker roto, sin internet, etc.).
+     "Reparar" borra el service worker y la caché y vuelve a abrir.
+     ================================================================ -->
+<div id="mpRepair" class="mp-repair" hidden>
+  <div class="mp-repair__card">
+    <div class="mp-repair__icon">!</div>
+    <h1 class="mp-repair__title">La app no cargó</h1>
+    <p class="mp-repair__text" id="mpRepairText">Puede ser una copia vieja guardada en este dispositivo.</p>
+    <button class="mp-repair__btn" type="button" id="mpRepairBtn">Reparar la app</button>
+    <button class="mp-repair__btn mp-repair__btn--ghost" type="button" id="mpRepairRetry">Reintentar</button>
+    <p class="mp-repair__hint">Si sigue igual: desinstalá el ícono, abrí la dirección en el navegador y volvé a instalarla.</p>
+  </div>
+</div>
+<style>
+  .mp-repair{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;
+    background:#F2F2F5;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1D1D1F;}
+  .mp-repair[hidden]{display:none!important;}
+  .mp-repair__card{background:#fff;border-radius:24px;padding:28px 22px;max-width:420px;width:100%;text-align:center;
+    box-shadow:0 18px 50px rgba(16,16,24,.14);border:1px solid #E6E6EC;}
+  .mp-repair__icon{width:58px;height:58px;border-radius:50%;background:#FEE2E2;color:#DC2626;font-size:30px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
+  .mp-repair__title{font-size:21px;font-weight:900;margin:0 0 6px;letter-spacing:-.4px;}
+  .mp-repair__text{font-size:14px;color:#6E6E73;margin:0 0 18px;line-height:1.45;}
+  .mp-repair__btn{width:100%;padding:16px;border:0;border-radius:16px;background:#2563EB;color:#fff;font-size:16px;
+    font-weight:800;cursor:pointer;margin-bottom:9px;font-family:inherit;}
+  .mp-repair__btn:active{transform:scale(.98);}
+  .mp-repair__btn--ghost{background:#fff;color:#1D1D1F;border:1.5px solid #D6D6DE;}
+  .mp-repair__hint{font-size:11.5px;color:#9A9AA2;margin:8px 0 0;line-height:1.4;}
+</style>
+<script>
+(function () {
+  var box = document.getElementById('mpRepair');
+  var txt = document.getElementById('mpRepairText');
+  window.__MP_OK = false;
+
+  function show(msg) {
+    if (!box) return;
+    if (msg && txt) txt.textContent = msg;
+    box.hidden = false;
+  }
+
+  window.__MP_REPARAR = function () {
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (regs) {
+          regs.forEach(function (r) { r.unregister(); });
+        }).catch(function () {});
+      }
+    } catch (e) {}
+    try {
+      if (window.caches && caches.keys) {
+        caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }).catch(function () {});
+      }
+    } catch (e) {}
+    setTimeout(function () {
+      try { location.replace(location.pathname + '?r=' + Date.now()); }
+      catch (e) { location.reload(); }
+    }, 400);
+  };
+
+  window.__MP_REINTENTAR = function () {
+    try { location.replace(location.pathname + '?r=' + Date.now()); }
+    catch (e) { location.reload(); }
+  };
+
+  var b1 = document.getElementById('mpRepairBtn');
+  var b2 = document.getElementById('mpRepairRetry');
+  if (b1) b1.addEventListener('click', window.__MP_REPARAR);
+  if (b2) b2.addEventListener('click', window.__MP_REINTENTAR);
+
+  /* Si un script se rompe antes de que la app arranque, avisamos */
+  window.addEventListener('error', function (e) {
+    if (window.__MP_OK) return;
+    try { console.warn('[MP] error antes de arrancar:', e && e.message); } catch (x) {}
+  });
+
+  /* Red de seguridad: si a los 20 s no hay NADA en pantalla, mostramos la ayuda */
+  setTimeout(function () {
+    if (window.__MP_OK) return;
+    var sel = '#adminContent, #content, .app, #app, main, #view-qr, #homeView, .pos, .login, .topbar';
+    var el = null;
+    try { el = document.querySelector(sel); } catch (e) {}
+    if (el && el.children && el.children.length) return; /* algo se ve: no molestamos */
+    show('La app tardó demasiado en cargar. Podés repararla o reintentar.');
+  }, 20000);
+
+  /* Si vienen con ?reparar=1 se repara directo */
+  try {
+    if (/[?&]reparar=1/.test(location.search)) window.__MP_REPARAR();
+  } catch (e) {}
+})();
+</script>
+
+
+
+<!-- ================================================================
+     LOGIN · APERTURA DE TURNO
+     ================================================================ -->
+<div class="login" id="loginScreen">
+  <div class="login__card">
+    <div class="login__logo"><i class="fa-solid fa-cash-register"></i></div>
+    <h1 class="login__title">Caja</h1>
+    <p class="login__sub" id="loginSub">Ingresá con tu cuenta para abrir el turno.</p>
+
+    <div id="loginStep1">
+      <div class="login__label">Elegí tu cuenta</div>
+      <div class="cajera-list" id="cajaStaffList">
+        <div class="login__sub" style="grid-column:1/-1;margin:0;">Cargando cuentas…</div>
+      </div>
+      <div class="login__err" id="loginErr"></div>
+      <div class="login__foot" style="margin-top:12px;">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>Las cuentas las crea el jefe desde <b>Central Zuma → Cajeras</b>.</span>
+      </div>
+    </div>
+
+    <div class="login__foot">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>Súper: <b id="loginSuperName">cargando…</b></span>
+    </div>
+  </div>
+
+  <div class="credito credito--login">
+    <div class="credito__name">Luciano Mendoza</div>
+    <a class="credito__ig" href="https://instagram.com/lucianomdz.ok" target="_blank" rel="noopener noreferrer">
+      <i class="fa-brands fa-instagram"></i> lucianomdz.ok
+    </a>
+    <div class="credito__proj">Mendoza Pay</div>
+  </div>
+</div>
+
+<!-- ================================================================
+     APP
+     ================================================================ -->
+<div class="app hidden" id="app">
+
+  <!-- ---------- BARRA SUPERIOR ---------- -->
+  <header class="topbar">
+    <div class="topbar__brand">
+      <span class="topbar__logo"><i class="fa-solid fa-store"></i></span>
+      <span class="topbar__name">Caja</span>
+      <span class="topbar__tag" id="cajaName">Caja 1</span>
+    </div>
+
+    <div class="topbar__info">
+      <span class="chip chip--store" id="cajaSuperName" title="Súper actual"><i class="fa-solid fa-store"></i> <b>—</b></span>
+      <span class="chip chip--net" id="netBadge"><span class="dot dot--ok"></span> <b>En línea</b></span>
+      <span class="chip chip--pending" id="pendingBadge" title="Cobros esperando subir" hidden>
+        <i class="fa-solid fa-cloud-arrow-up"></i> <b id="pendingCount">0</b>
+      </span>
+      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menú" aria-expanded="false">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ---------- CONTENIDO ---------- -->
+  <main class="main">
+
+    <!-- ============ HOME: ESCANEAR VENTA DE ZUMA ============ -->
+    <section class="view is-active" id="view-qr">
+      <div class="scan-home">
+        <div class="scan-main">
+          <div class="scan-card">
+            <div class="scan-head">
+              <div>
+                <div class="scan-head__title"><i class="fa-solid fa-qrcode"></i> Escanear venta de Zuma</div>
+                <div class="scan-head__sub">El cliente muestra el QR con el ID de su venta. Escanealo para ver la compra y confirmar.</div>
+              </div>
+              <span class="chip chip--net"><i class="fa-solid fa-store"></i> <b id="scanCajaName">Caja 1</b></span>
+            </div>
+
+            <div class="scan-camera">
+              <div id="sale-reader"></div>
+              <div class="scan-overlay">
+                <div class="scan-box">
+                  <span class="scan-corner scan-corner--tl"></span>
+                  <span class="scan-corner scan-corner--tr"></span>
+                  <span class="scan-corner scan-corner--bl"></span>
+                  <span class="scan-corner scan-corner--br"></span>
+                </div>
+              </div>
+              <div class="scan-camera__hint" id="scanCameraHint">
+                <i class="fa-solid fa-video"></i> La cámara se prende sola
+              </div>
+            </div>
+
+            <div class="scan-actions">
+              <button class="btn btn--primary btn--lg" id="scanSaleBtn" type="button">
+                <i class="fa-solid fa-qrcode"></i> Escanear
+              </button>
+              <button class="btn btn--ghost" id="scanManualBtn" type="button">
+                <i class="fa-solid fa-keyboard"></i> Ingresar ID
+              </button>
+            </div>
+
+            <div class="scan-status" id="scanSaleStatus">Apuntá al QR del cliente y tocá <b>Escanear</b>.</div>
+
+            <div class="scan-manual" id="scanManualRow" hidden>
+              <input class="input" type="text" id="saleIdInput" placeholder="Ej: Z-BF3714FAC2" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase;">
+              <button class="btn" type="button" id="saleIdSearch"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
+            </div>
+          </div>
+
+          <div class="sale-detail" id="saleDetailCard" hidden></div>
+
+          <div class="card pending-sales-card">
+            <div class="card__head">
+              <i class="fa-solid fa-clock-rotate-left"></i> Ventas esperando confirmación
+              <span class="card__head-count" id="pendingSalesCount">0</span>
+            </div>
+            <div class="card__body" id="pendingSales"></div>
+          </div>
+        </div>
+
+        <aside class="scan-side">
+          <div class="hoy-card">
+            <div class="hoy-card__label"><i class="fa-solid fa-chart-line"></i> Vendido hoy</div>
+            <div class="hoy-card__value" id="hoyTotal">$0,00</div>
+            <div class="hoy-card__sub" id="hoySub">0 ventas</div>
+          </div>
+
+          <div class="scan-help">
+            <div class="scan-help__title"><i class="fa-solid fa-list-check"></i> Cómo confirmar</div>
+            <ol>
+              <li>El cliente arma la compra en <b>Zuma</b> y muestra el QR.</li>
+              <li>Escaneá el QR o ingresá el ID.</li>
+              <li>Revisá cliente, productos y total.</li>
+              <li>Tocá <b>Confirmar venta</b>. El cliente recibe la confirmación al instante.</li>
+            </ol>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ COBRAR Y VUELTO ============ -->
+    <section class="view" id="view-cobro">
+      <div class="view-head">
+        <div>
+          <h2><i class="fa-solid fa-cash-register"></i> Cobrar y vuelto</h2>
+          <p>Escribí el total que ves en el celular del cliente y el efectivo que entrega.</p>
+        </div>
+        <div class="view-head__actions">
+          <button class="btn btn--sm" data-view="qr" type="button">
+            <i class="fa-solid fa-qrcode"></i> Volver al escáner
+          </button>
+        </div>
+      </div>
+
+      <div class="cobro-top">
+        <label for="nroVenta"><i class="fa-solid fa-receipt"></i> N° de venta (opcional)</label>
+        <input id="nroVenta" type="text" placeholder="V-260518-143052" autocomplete="off">
+      </div>
+
+      <div class="panel" id="chargePanel"></div>
+    </section>
+
+    <!-- ============ CIERRE DE CAJA ============ -->
+    <section class="view" id="view-cierre">
+      <div class="view-head">
+        <div>
+          <h2><i class="fa-solid fa-scale-balanced"></i> Cierre de caja</h2>
+          <p>Compará lo que registró el sistema con lo que contaste, medio por medio.</p>
+        </div>
+        <div class="view-head__actions">
+          <button class="btn btn--sm" data-view="qr" type="button">
+            <i class="fa-solid fa-qrcode"></i> Volver al escáner
+          </button>
+          <button class="btn btn--sm" id="cierrePrintBtn" type="button"><i class="fa-solid fa-print"></i> Imprimir</button>
+          <button class="btn btn--sm btn--primary" id="cierreSaveBtn" type="button"><i class="fa-solid fa-cloud-arrow-up"></i> Guardar cierre</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <select class="select" id="cierrePeriod">
+          <option value="pendiente" selected>Por cerrar (acumulado)</option>
+          <option value="turno">Turno actual</option>
+          <option value="hoy">Hoy</option>
+          <option value="ayer">Ayer</option>
+          <option value="7d">Últimos 7 días</option>
+          <option value="mes">Este mes</option>
+          <option value="fecha">Elegir un día…</option>
+        </select>
+        <input class="input input--date" id="cierreFecha" type="date" hidden>
+        <button class="btn" id="cierreRefreshBtn" type="button"><i class="fa-solid fa-rotate"></i> Actualizar</button>
+        <span class="grow"></span>
+        <div class="search-inline">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input id="cierreSearch" type="search" placeholder="Buscar: N° de venta o monto…" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="pendiente-bar" id="cierrePendiente" hidden></div>
+
+      <div class="note-bar" id="cierreNota">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>El cierre se calcula con los cobros guardados en <b>cobros-caja/</b> (Supabase) más los que
+        todavía están sin subir en esta tablet.</span>
+      </div>
+
+      <div class="cards-row" id="cierreCards"></div>
+
+      <div class="cierre-grid">
+        <div class="card">
+          <div class="card__head"><i class="fa-solid fa-calculator"></i> Conteo del turno</div>
+          <div class="card__body" id="cierreConteo"></div>
+        </div>
+        <div class="card">
+          <div class="card__head"><i class="fa-solid fa-chart-pie"></i> Lo que dice el sistema</div>
+          <div class="card__body" id="cierreResumen"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <div class="card__head">
+          <i class="fa-solid fa-receipt"></i> Cobros del período
+          <span class="card__head-count" id="cierreCount">0</span>
+        </div>
+        <div class="table-wrap" id="cierreTabla"></div>
+      </div>
+    </section>
+
+    <!-- ============ BUSCAR VENTA ============ -->
+    <section class="view" id="view-buscar">
+      <div class="view-head">
+        <div>
+          <h2><i class="fa-solid fa-magnifying-glass"></i> Buscar venta</h2>
+          <p>Consulta <b>ventas.json</b> para identificar una venta por DNI, N° de venta, cliente o monto.</p>
+        </div>
+        <div class="view-head__actions">
+          <button class="btn btn--sm" data-view="qr" type="button">
+            <i class="fa-solid fa-qrcode"></i> Volver al escáner
+          </button>
+          <button class="btn btn--sm" id="reloadSalesBtn" type="button"><i class="fa-solid fa-rotate"></i> Recargar</button>
+        </div>
+      </div>
+
+      <div class="note-bar">
+        <i class="fa-solid fa-lock"></i>
+        <span>Esta consulta es de <b>sólo lectura</b>: no modifica ningún dato.</span>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-inline grow">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input id="gitSearch" type="search" placeholder="DNI, N° de venta, cliente o monto…" autocomplete="off">
+        </div>
+        <select class="select" id="gitPeriod">
+          <option value="30d" selected>Últimos 30 días</option>
+          <option value="7d">Últimos 7 días</option>
+          <option value="mes">Este mes</option>
+          <option value="todo">Todo</option>
+        </select>
+        <button class="btn" id="gitSearchBtn" type="button"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
+      </div>
+
+      <div class="cards-row" id="gitCards"></div>
+      <div class="card"><div class="table-wrap" id="gitTableWrap"></div></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ================================================================
+     MENÚ DESPLEGABLE
+     ================================================================ -->
+<div class="menu" id="menuOverlay">
+  <aside class="menu__panel" id="menuPanel">
+    <div class="menu__head">
+      <div class="menu__avatar" id="menuAvatar">?</div>
+      <div class="menu__who">
+        <div class="menu__name" id="menuName">—</div>
+        <div class="menu__sub" id="menuSub">Caja 1</div>
+      </div>
+      <button class="menu__close" id="menuClose" type="button" aria-label="Cerrar menú">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="menu__hoy">
+      <div class="menu__hoy-label"><i class="fa-solid fa-chart-line"></i> Vendido hoy</div>
+      <div class="menu__hoy-value" id="menuHoyTotal">$0,00</div>
+      <div class="menu__hoy-sub" id="menuHoySub">0 ventas</div>
+    </div>
+
+    <nav class="menu__nav">
+      <button class="menu__item" data-act="mis-datos" type="button">
+        <i class="fa-solid fa-id-badge"></i>
+        <span>Mis datos</span>
+        <i class="fa-solid fa-chevron-right menu__chev"></i>
+      </button>
+    </nav>
+
+    <div class="menu__group">Para la caja</div>
+    <nav class="menu__nav">
+      <button class="menu__item" data-view="cobro" type="button">
+        <i class="fa-solid fa-cash-register"></i>
+        <span>Cobrar y vuelto</span>
+        <i class="fa-solid fa-chevron-right menu__chev"></i>
+      </button>
+      <button class="menu__item" data-view="cierre" type="button">
+        <i class="fa-solid fa-scale-balanced"></i>
+        <span>Cierre de caja</span>
+        <i class="fa-solid fa-chevron-right menu__chev"></i>
+      </button>
+      <button class="menu__item" data-view="buscar" type="button">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <span>Buscar venta</span>
+        <i class="fa-solid fa-chevron-right menu__chev"></i>
+      </button>
+    </nav>
+
+    <button class="menu__item menu__item--danger" data-act="logout" type="button">
+      <i class="fa-solid fa-right-from-bracket"></i>
+      <span>Cerrar sesión</span>
+    </button>
+
+    <div class="menu__foot">
+      <div class="credito">
+        <div class="credito__name">Luciano Mendoza</div>
+        <a class="credito__ig" href="https://instagram.com/lucianomdz.ok" target="_blank" rel="noopener noreferrer">
+          <i class="fa-brands fa-instagram"></i> lucianomdz.ok
+        </a>
+        <div class="credito__proj">Mendoza Pay</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ================================================================
+     MODALES
+     ================================================================ -->
+
+<!-- Detalle / datos / PIN -->
+<div class="modal" id="detailModal">
+  <div class="modal__card" id="detailModalBody"></div>
+</div>
+
+<!-- Confirmación -->
+<div class="modal" id="confirmModal">
+  <div class="modal__card">
+    <h3 class="modal__title" id="confirmTitle"><i class="fa-solid fa-triangle-exclamation"></i> Confirmar</h3>
+    <p class="modal__sub" id="confirmMsg" style="margin-bottom:0;"></p>
+    <div class="modal__actions">
+      <button class="btn" type="button" data-close="confirmModal">Cancelar</button>
+      <button class="btn btn--primary" id="confirmOkBtn" type="button">Sí, continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cartel verde de venta confirmada -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-card">
+    <div class="success-check"><i class="fa-solid fa-check"></i></div>
+    <h2 class="success-title">¡Venta confirmada!</h2>
+    <p class="success-sub" id="successSub">Guardada en cobros-caja/</p>
+    <div class="success-change" id="successChange">
+      <span>Vuelto a entregar</span>
+      <b id="successChangeValue">$0,00</b>
+    </div>
+    <div class="success-meta" id="successMeta"></div>
+    <button class="btn btn--light btn--lg" id="successCloseBtn" type="button">
+      <i class="fa-solid fa-check"></i> Listo
+    </button>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- ================================================================
+     QR EN PANTALLA COMPLETA
+     ================================================================ -->
+<div class="qrcajera" id="qrCajeraOverlay">
+  <div class="qrcajera__card">
+    <div class="qrcajera__head">
+      <div class="qrcajera__logo"><i class="fa-solid fa-qrcode"></i></div>
+      <div class="qrcajera__titles">
+        <div class="qrcajera__label">QR de la cajera</div>
+        <div class="qrcajera__name" id="qrCajeraName">—</div>
+      </div>
+      <button class="btn btn--sm" data-act="cerrarqr" type="button">
+        <i class="fa-solid fa-xmark"></i> Cerrar
+      </button>
+    </div>
+    <div class="qrcajera__body">
+      <img id="qrCajeraImg" alt="QR de la cajera" width="560" height="560">
+      <div class="qrcajera__fallback" id="qrCajeraFallback" hidden>
+        <div class="qrcajera__pin" id="qrCajeraPin">—</div>
+        <div class="qrcajera__pinlabel" id="qrCajeraPinLabel">PIN de la cajera</div>
+      </div>
+    </div>
+    <div class="qrcajera__hint">
+      <i class="fa-solid fa-mobile-screen"></i>
+      <span>El cliente escanea este QR desde la app para autorizar el pago.
+      <b>No hace falta que digas tu PIN.</b></span>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="global.js"></script>
+<script src="tenant.js"></script>
+<script src="caja.js"></script>
+</body>
+</html>

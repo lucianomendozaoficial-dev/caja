@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#2563EB">
+<meta name="robots" content="noindex, nofollow">
+<title>Esta dirección no existe · Caja</title>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;min-height:100%;}
+  body{background:#F2F2F5;color:#1D1D1F;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    display:flex;align-items:center;justify-content:center;padding:20px;}
+  .card{background:#fff;border-radius:26px;border:1px solid #E6E6EC;box-shadow:0 18px 50px rgba(16,16,24,.10);
+    padding:30px 24px;max-width:440px;width:100%;text-align:center;}
+  .icon{width:64px;height:64px;border-radius:20px;background:#2563EB;color:#fff;font-size:28px;font-weight:900;
+    display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 12px 26px rgba(37,99,235,.28);}
+  h1{font-size:22px;font-weight:900;letter-spacing:-.5px;margin:0 0 6px;}
+  p{font-size:14px;color:#6E6E73;line-height:1.45;margin:0 0 18px;}
+  .btn{display:block;width:100%;padding:16px;border-radius:16px;background:#2563EB;color:#fff;font-size:16px;
+    font-weight:800;text-decoration:none;margin-bottom:10px;}
+  .btn--ghost{background:#fff;color:#1D1D1F;border:1.5px solid #D6D6DE;font-size:14px;}
+  .foot{font-size:11px;color:#9A9AA2;margin-top:16px;line-height:1.6;}
+  .foot b{color:#1D1D1F;}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">!</div>
+    <h1>Esta dirección no existe</h1>
+    <p>Puede que el ícono instalado sea viejo. Entrá a Caja desde acá:</p>
+    <a class="btn" href="index.html">Abrir Caja</a>
+    <button class="btn btn--ghost" type="button" id="repair">Reparar la app</button>
+    <div class="foot">
+      <b>Mendoza Pay</b> · Luciano Mendoza<br>
+      <a href="https://instagram.com/lucianomdz.ok" target="_blank" rel="noopener noreferrer" style="color:#6E6E73;">@lucianomdz.ok</a>
+    </div>
+  </div>
+<script>
+  document.getElementById('repair').addEventListener('click', function () {
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+      }
+    } catch (e) {}
+    try {
+      if (window.caches && caches.keys) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); });
+    } catch (e) {}
+    setTimeout(function () { location.href = 'index.html?r=' + Date.now(); }, 400);
+  });
+</script>
+</body>
+</html>

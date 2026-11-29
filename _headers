@@ -1,0 +1,11 @@
+# Netlify: los manifests se sirven con el tipo correcto y el service worker nunca queda cacheado
+/manifest.json
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=3600
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=3600
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
