@@ -673,11 +673,11 @@ const Cobro = (() => {
 
     if (!res.ok) {
       beep('error'); vibrate([60, 80, 60]);
-      toast('No se pudo guardar en Supabase: quedó en la lista de pendientes', 'error');
+      toast('No se pudo guardar: quedó en la lista de pendientes', 'error');
     } else if (res.duplicado) {
-      toast('Esa venta ya estaba guardada en la base', 'info');
+      toast('Esa venta ya estaba guardada', 'info');
     } else {
-      toast('Venta guardada en ' + res.path, 'success');
+      toast('Venta guardada correctamente', 'success');
     }
 
     beep('ok'); vibrate([30, 60, 30]);
@@ -701,9 +701,9 @@ const Cobro = (() => {
       box.querySelector('span').textContent = vueltoVal > 0 ? 'Vuelto a entregar' : 'Pago justo';
       document.getElementById('successChangeValue').textContent = money(vueltoVal);
     }
-    let sub = 'Guardado en ' + res.path;
-    if (res.queued) sub = 'Sin internet: se sube solo cuando vuelva la conexión';
-    else if (res.duplicado) sub = 'Ya estaba guardado en la base';
+    let sub = 'Cobro guardado correctamente';
+    if (res.queued) sub = 'Sin internet: se guardará solo cuando vuelva la conexión';
+    else if (res.duplicado) sub = 'Este cobro ya estaba guardado';
     document.getElementById('successSub').textContent = sub;
 
     document.getElementById('successMeta').innerHTML =
@@ -1316,13 +1316,13 @@ const Cierre = (() => {
           ? `<div class="kv"><span>Efectivo recibido</span><b>${money(c.recibido)}</b></div>
              <div class="kv"><span>Vuelto</span><b>${money(c.vuelto || 0)}</b></div>`
           : ''}
-        <div class="kv"><span>Guardado</span><b>${c.pendiente ? 'Pendiente de subir' : 'En ' + escapeHtml(cobrosPath(c.fecha))}</b></div>
+        <div class="kv"><span>Estado</span><b>${c.pendiente ? 'Pendiente de subir' : 'Guardado'}</b></div>
         <div class="kv"><span>Cliente</span><b>${escapeHtml(venta ? saleCliente(venta) : '—')}</b></div>
         <div class="kv"><span>DNI</span><b>${escapeHtml(venta ? (saleDni(venta) || '—') : '—')}</b></div>
       </div>
       ${items.length ? `<div class="receipt">
         <div class="receipt__head"><div class="receipt__brand">Zuma</div>
-          <div class="receipt__date">Detalle de la venta en ventas.json</div></div>
+          <div class="receipt__date">Detalle de la venta</div></div>
         ${items.map(it => {
           const q2 = num(it.cantidad || it.qty), p = num(it.precio || it.price);
           const sub = (it.subtotal !== undefined && it.subtotal !== null) ? num(it.subtotal) : p * q2;
@@ -1332,7 +1332,7 @@ const Cierre = (() => {
         }).join('')}
         <div class="receipt__line receipt__line--total"><span>Total</span><span>${money(cobroTotal(c))}</span></div>
       </div>` : `<div class="note-bar" style="margin:0;"><i class="fa-solid fa-circle-info"></i>
-        <span>Esta venta todavía no está en <b>ventas.json</b>, así que no hay detalle de productos.
+        <span>Esta venta no tiene detalle de productos.
         El cobro ya quedó registrado con su N° de venta y su total.</span></div>`}
       <div class="modal__actions">
         <button class="btn" type="button" data-close="detailModal">Cerrar</button>
@@ -1408,9 +1408,9 @@ const Buscar = (() => {
     }
     const wrap = document.getElementById('gitTableWrap');
     if (!wrap) return;
-    if (state.loadingSales) { wrap.innerHTML = `<div class="empty"><i class="fa-solid fa-circle-notch spin"></i><b>Leyendo ventas.json…</b></div>`; return; }
+    if (state.loadingSales) { wrap.innerHTML = `<div class="empty"><i class="fa-solid fa-circle-notch spin"></i><b>Buscando ventas…</b></div>`; return; }
     if (state.salesError) {
-      wrap.innerHTML = `<div class="empty"><i class="fa-solid fa-wifi"></i><b>No se pudo leer ventas.json</b>
+      wrap.innerHTML = `<div class="empty"><i class="fa-solid fa-wifi"></i><b>No se pudieron cargar las ventas</b>
         ${escapeHtml(state.salesError)}<br><br>Revisá internet y tocá "Recargar".</div>`;
       return;
     }
@@ -1446,11 +1446,11 @@ const Buscar = (() => {
     if (!s) return;
     const items = saleItems(s);
     document.getElementById('detailModalBody').innerHTML = `
-      <h3 class="modal__title"><i class="fa-solid fa-cloud"></i> Venta en ventas.json</h3>
+      <h3 class="modal__title"><i class="fa-solid fa-cloud"></i> Detalle de la venta</h3>
       <p class="modal__sub">${escapeHtml(fmtFechaHora(s.fecha))} · ${escapeHtml(str(s.cajera) || 'sin cajera')}</p>
       <div class="kv-grid">
         <div class="kv"><span>N° de venta</span><b>${escapeHtml(saleNumero(s))}</b></div>
-        <div class="kv"><span>ID en el archivo</span><b>${escapeHtml(str(s.id))}</b></div>
+        <div class="kv"><span>N° de venta</span><b>${escapeHtml(str(s.id))}</b></div>
         <div class="kv"><span>Cliente</span><b>${escapeHtml(saleCliente(s))}</b></div>
         <div class="kv"><span>DNI</span><b>${escapeHtml(saleDni(s) || '—')}</b></div>
         <div class="kv"><span>Pago elegido por el cliente</span><b>${escapeHtml(metodoElegido(s) || '—')}</b></div>
@@ -2091,7 +2091,7 @@ const SaleScan = (() => {
         if (r && r.duplicado) saved.duplicado = true;
       } catch (e) {
         console.warn('[Caja] Cobro no guardado:', e.message);
-        saved.path = 'Supabase (la venta ya está confirmada)';
+        saved.path = 'Guardado correctamente';
       }
       try {
         if (window.ZumaGlobal && sale.cliente && sale.cliente.dni) {
