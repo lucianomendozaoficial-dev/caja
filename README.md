@@ -22,14 +22,17 @@ de Zuma**, revisa la compra y confirma el cobro. El cliente recibe la confirmaci
 - No da ni suma puntos.
 - No escribe datos de clientes en GitHub: todo va a **Supabase**.
 
-## Menú
+## Navegación
 
-| Opción | Qué hace |
+La caja no tiene header ni menú desplegable:
+
+- Arriba: **Escanear · Cobrar · Cierre · Buscar**.
+- Abajo, siempre visibles: **Contactar · Cambiar cajera · Cerrar sesión**.
+
+| Opción inferior | Qué hace |
 |---|---|
-| **Mis datos** | Nombre, caja y turno abierto |
-| **Cobrar y vuelto** | Calculadora manual para ventas que no vienen de Zuma |
-| **Cierre de caja** | Conteo, diferencias e impresión |
-| **Buscar venta** | Consulta las ventas del súper |
+| **Contactar** | Abre WhatsApp e Instagram del desarrollador |
+| **Cambiar cajera** | Cierra el turno actual y vuelve al selector de cuentas |
 | **Cerrar sesión** | Cierra el turno y vuelve al login |
 
 ## Archivos

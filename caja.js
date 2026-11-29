@@ -1481,6 +1481,7 @@ const UI = (() => {
   function showView(v) {
     state.view = v;
     document.querySelectorAll('.main .view').forEach(s => s.classList.toggle('is-active', s.id === 'view-' + v));
+    document.querySelectorAll('.view-tab').forEach(b => b.classList.toggle('is-active', b.dataset.view === v));
     cerrarMenu();
     if (v === 'qr') { SaleScan.autoStart(); SaleScan.loadPending(); }
     else { SaleScan.stop(); }
@@ -1501,9 +1502,6 @@ const UI = (() => {
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
     set('hoyTotal', money(r.total));
     set('hoySub', r.count + (r.count === 1 ? ' venta' : ' ventas'));
-    set('menuHoyTotal', money(r.total));
-    set('menuHoySub', r.count + (r.count === 1 ? ' venta' : ' ventas') +
-      (state.ventasAt ? ' · leído ' + fmtHora(state.ventasAt) : ''));
   }
 
   async function refrescarHoy() {
@@ -1515,24 +1513,10 @@ const UI = (() => {
 
   /* ---------- Menú ---------- */
   function abrirMenu() {
-    const ses = state.session || {};
-    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-    set('menuName', ses.nombre || 'Sin cajera');
-    set('menuAvatar', initials(ses.nombre || '?'));
-    set('menuCaja', CONFIG.cajaName);
-    const dur = ses.inicio ? hhmmss(Date.now() - new Date(ses.inicio).getTime()) : '00:00';
-    set('menuSub', CONFIG.cajaName + ' · turno ' + dur);
-    renderHoy();
-    state.menuOpen = true;
-    document.getElementById('menuOverlay').classList.add('is-open');
-    document.getElementById('menuBtn').setAttribute('aria-expanded', 'true');
-    refrescarHoy();
+    /* La caja ya no tiene menú: las opciones están siempre abajo. */
   }
   function cerrarMenu() {
-    if (!state.menuOpen) return;
     state.menuOpen = false;
-    document.getElementById('menuOverlay').classList.remove('is-open');
-    document.getElementById('menuBtn').setAttribute('aria-expanded', 'false');
   }
 
   /* ---------- Mis datos / Mi PIN ---------- */
@@ -1603,12 +1587,7 @@ const UI = (() => {
   }
 
   function updateClock() {
-    if (!state.session) return;
-    const dur = hhmmss(Date.now() - new Date(state.session.inicio).getTime());
-    if (state.menuOpen) {
-      const el = document.getElementById('menuSub');
-      if (el) el.textContent = CONFIG.cajaName + ' · turno ' + dur;
-    }
+    /* El reloj del menú ya no existe: las opciones están siempre abajo. */
   }
 
   async function requestWakeLock() {
@@ -1701,7 +1680,16 @@ const UI = (() => {
     if (ok2) CajaAuth.logout();
   }
 
-  return { showView, renderHoy, refrescarHoy, renderPending, renderNet, enter, leave, askLogout,
+  async function cambiarCajera() {
+    cerrarMenu();
+    const ok = await askConfirm('Cambiar de cajera',
+      'Se cierra el turno de <b>' + escapeHtml(state.session ? state.session.nombre : '') + '</b> y volvés a elegir cuenta.<br><br>' +
+      'Los cobros ya guardados no se pierden.',
+      'Cambiar cajera');
+    if (ok) CajaAuth.logout();
+  }
+
+  return { showView, renderHoy, refrescarHoy, renderPending, renderNet, enter, leave, askLogout, cambiarCajera,
            resume, requestWakeLock, abrirMenu, cerrarMenu, abrirMisDatos, abrirMiPin };
 })();
 
@@ -2225,6 +2213,8 @@ document.addEventListener('click', (ev) => {
     case 'mis-datos': UI.abrirMisDatos(); return;
     case 'mi-pin': UI.abrirMiPin(); return;
     case 'logout': UI.askLogout(); return;
+    case 'switch': UI.cambiarCajera(); return;
+    case 'contact': openModal('contactModal'); return;
     case 'cerrarAhora': Cierre.guardar(); return;
   }
 
@@ -2237,15 +2227,6 @@ document.addEventListener('click', (ev) => {
     if (s) Cobro.prefill(saleNumero(s), num(s.total));
     return;
   }
-});
-
-/* ---------- Menú ---------- */
-document.getElementById('menuBtn').addEventListener('click', () => {
-  if (state.menuOpen) UI.cerrarMenu(); else UI.abrirMenu();
-});
-document.getElementById('menuClose').addEventListener('click', () => UI.cerrarMenu());
-document.getElementById('menuOverlay').addEventListener('click', (e) => {
-  if (e.target.id === 'menuOverlay') UI.cerrarMenu();
 });
 
 /* ---------- N° de venta ---------- */

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es-AR">
 <head>
 <meta charset="UTF-8">
@@ -158,25 +158,23 @@
      ================================================================ -->
 <div class="app hidden" id="app">
 
-  <!-- ---------- BARRA SUPERIOR ---------- -->
-  <header class="topbar">
-    <div class="topbar__brand">
-      <span class="topbar__logo"><i class="fa-solid fa-store"></i></span>
-      <span class="topbar__name">Caja</span>
-      <span class="topbar__tag" id="cajaName">Caja 1</span>
+  <!-- ---------- NAVEGACIÓN DE SECCIONES (sin header) ---------- -->
+  <nav class="view-tabs" aria-label="Secciones de la caja">
+    <div class="view-tabs__tabs">
+      <button class="view-tab is-active" type="button" data-view="qr"><i class="fa-solid fa-qrcode"></i> Escanear</button>
+      <button class="view-tab" type="button" data-view="cobro"><i class="fa-solid fa-cash-register"></i> Cobrar</button>
+      <button class="view-tab" type="button" data-view="cierre"><i class="fa-solid fa-scale-balanced"></i> Cierre</button>
+      <button class="view-tab" type="button" data-view="buscar"><i class="fa-solid fa-magnifying-glass"></i> Buscar</button>
     </div>
-
-    <div class="topbar__info">
+    <div class="view-tabs__status">
       <span class="chip chip--store" id="cajaSuperName" title="Súper actual"><i class="fa-solid fa-store"></i> <b>—</b></span>
+      <span class="view-tabs__caja" id="cajaName">Caja 1</span>
       <span class="chip chip--net" id="netBadge"><span class="dot dot--ok"></span> <b>En línea</b></span>
       <span class="chip chip--pending" id="pendingBadge" title="Cobros esperando subir" hidden>
         <i class="fa-solid fa-cloud-arrow-up"></i> <b id="pendingCount">0</b>
       </span>
-      <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menú" aria-expanded="false">
-        <i class="fa-solid fa-bars"></i>
-      </button>
     </div>
-  </header>
+  </nav>
 
   <!-- ---------- CONTENIDO ---------- -->
   <main class="main">
@@ -383,72 +381,19 @@
     </section>
 
   </main>
-</div>
 
-<!-- ================================================================
-     MENÚ DESPLEGABLE
-     ================================================================ -->
-<div class="menu" id="menuOverlay">
-  <aside class="menu__panel" id="menuPanel">
-    <div class="menu__head">
-      <div class="menu__avatar" id="menuAvatar">?</div>
-      <div class="menu__who">
-        <div class="menu__name" id="menuName">—</div>
-        <div class="menu__sub" id="menuSub">Caja 1</div>
-      </div>
-      <button class="menu__close" id="menuClose" type="button" aria-label="Cerrar menú">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-
-    <div class="menu__hoy">
-      <div class="menu__hoy-label"><i class="fa-solid fa-chart-line"></i> Vendido hoy</div>
-      <div class="menu__hoy-value" id="menuHoyTotal">$0,00</div>
-      <div class="menu__hoy-sub" id="menuHoySub">0 ventas</div>
-    </div>
-
-    <nav class="menu__nav">
-      <button class="menu__item" data-act="mis-datos" type="button">
-        <i class="fa-solid fa-id-badge"></i>
-        <span>Mis datos</span>
-        <i class="fa-solid fa-chevron-right menu__chev"></i>
-      </button>
-    </nav>
-
-    <div class="menu__group">Para la caja</div>
-    <nav class="menu__nav">
-      <button class="menu__item" data-view="cobro" type="button">
-        <i class="fa-solid fa-cash-register"></i>
-        <span>Cobrar y vuelto</span>
-        <i class="fa-solid fa-chevron-right menu__chev"></i>
-      </button>
-      <button class="menu__item" data-view="cierre" type="button">
-        <i class="fa-solid fa-scale-balanced"></i>
-        <span>Cierre de caja</span>
-        <i class="fa-solid fa-chevron-right menu__chev"></i>
-      </button>
-      <button class="menu__item" data-view="buscar" type="button">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        <span>Buscar venta</span>
-        <i class="fa-solid fa-chevron-right menu__chev"></i>
-      </button>
-    </nav>
-
-    <button class="menu__item menu__item--danger" data-act="logout" type="button">
-      <i class="fa-solid fa-right-from-bracket"></i>
-      <span>Cerrar sesión</span>
+  <!-- ---------- OPCIONES DE LA CAJERA (siempre visibles) ---------- -->
+  <nav class="caja-actions" aria-label="Opciones de la cajera">
+    <button class="caja-action" type="button" data-act="contact">
+      <i class="fa-solid fa-headset"></i><span>Contactar</span>
     </button>
-
-    <div class="menu__foot">
-      <div class="credito">
-        <div class="credito__name">Luciano Mendoza</div>
-        <a class="credito__ig" href="https://instagram.com/lucianomdz.ok" target="_blank" rel="noopener noreferrer">
-          <i class="fa-brands fa-instagram"></i> lucianomdz.ok
-        </a>
-        <div class="credito__proj">Mendoza Pay</div>
-      </div>
-    </div>
-  </aside>
+    <button class="caja-action" type="button" data-act="switch">
+      <i class="fa-solid fa-people-arrows"></i><span>Cambiar cajera</span>
+    </button>
+    <button class="caja-action caja-action--danger" type="button" data-act="logout">
+      <i class="fa-solid fa-right-from-bracket"></i><span>Cerrar sesión</span>
+    </button>
+  </nav>
 </div>
 
 <!-- ================================================================
@@ -458,6 +403,30 @@
 <!-- Detalle / datos / PIN -->
 <div class="modal" id="detailModal">
   <div class="modal__card" id="detailModalBody"></div>
+</div>
+
+<!-- Contacto -->
+<div class="modal" id="contactModal">
+  <div class="modal__card">
+    <button class="modal__close" type="button" data-close="contactModal" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+    <h3 class="modal__title"><i class="fa-solid fa-headset"></i> Contactar al desarrollador</h3>
+    <p class="modal__sub">Soporte para la caja, el súper o la app.</p>
+    <div class="contact-list">
+      <a class="contact-link contact-link--wa" href="https://wa.me/5491151186792" target="_blank" rel="noopener noreferrer">
+        <i class="fa-brands fa-whatsapp"></i>
+        <span><b>WhatsApp</b><small>11 5118 6792</small></span>
+        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+      </a>
+      <a class="contact-link" href="https://instagram.com/lucianomdz.ok" target="_blank" rel="noopener noreferrer">
+        <i class="fa-brands fa-instagram"></i>
+        <span><b>Instagram</b><small>@lucianomdz.ok</small></span>
+        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+      </a>
+    </div>
+    <div class="modal__actions">
+      <button class="btn" type="button" data-close="contactModal">Cerrar</button>
+    </div>
+  </div>
 </div>
 
 <!-- Confirmación -->

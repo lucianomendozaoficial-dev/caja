@@ -179,17 +179,11 @@ eq('"vendido hoy" cuenta las ventas de hoy', rh.count, 2);
 X.UI.renderHoy();
 check('el home muestra el total vendido hoy', els['hoyTotal'].textContent === '$4.000,00', els['hoyTotal'].textContent);
 check('el home muestra la cantidad de ventas', els['hoySub'].textContent === '2 ventas', els['hoySub'].textContent);
-check('el menú también muestra el total de hoy', els['menuHoyTotal'].textContent === '$4.000,00', els['menuHoyTotal'].textContent);
 
-/* ================= MENÚ DESPLEGABLE ================= */
-check('hay botón de menú arriba a la derecha', html.indexOf('id="menuBtn"') > -1);
-X.UI.abrirMenu();
-check('el menú se abre', els['menuOverlay'].classList.contains('is-open'));
-check('el menú muestra la cajera', els['menuName'].textContent === 'Luciano Mendoza', els['menuName'].textContent);
-check('el menú muestra las iniciales', els['menuAvatar'].textContent === 'LM', els['menuAvatar'].textContent);
-check('el menú muestra el turno', (els['menuSub'].textContent || '').indexOf('turno') > -1, els['menuSub'].textContent);
-X.UI.cerrarMenu();
-check('el menú se cierra', !els['menuOverlay'].classList.contains('is-open'));
+/* ================= SHELL SIN HEADER ================= */
+check('no hay header ni botón de menú', html.indexOf('id="menuBtn"') === -1 && html.indexOf('<header class="topbar"') === -1);
+check('las secciones están arriba como tabs', html.indexOf('class="view-tabs"') > -1 && html.indexOf('data-view="cierre"') > -1);
+check('las opciones están abajo', html.indexOf('class="caja-actions"') > -1 && html.indexOf('data-act="switch"') > -1 && html.indexOf('data-act="contact"') > -1 && html.indexOf('data-act="logout"') > -1);
 
 /* ================= MI PIN / MIS DATOS ================= */
 X.UI.abrirMiPin();
@@ -372,11 +366,12 @@ check('hay estilos de impresión para el cierre', css.indexOf('@media print') > 
 check('el tema es claro (sin modo oscuro)', css.indexOf('prefers-color-scheme:dark') === -1 && css.indexOf('radial-gradient(900px 520px') > -1);
 check('el HTML carga caja.css y caja.js',
   html.indexOf('href="caja.css"') > -1 && html.indexOf('src="caja.js"') > -1);
-check('la navegación está en el menú desplegable',
-  html.indexOf('id="menuBtn"') > -1 && html.indexOf('data-act="mis-datos"') > -1 &&
-  html.indexOf('data-act="logout"') > -1);
-check('el menú tiene las herramientas de caja',
-  html.indexOf('data-view="cobro"') > -1 && html.indexOf('data-view="cierre"') > -1 && html.indexOf('data-view="buscar"') > -1);
+check('la navegación está en tabs superiores',
+  html.indexOf('class="view-tabs"') > -1 && html.indexOf('data-view="cobro"') > -1 &&
+  html.indexOf('data-view="cierre"') > -1 && html.indexOf('data-view="buscar"') > -1);
+check('las opciones de la cajera están abajo',
+  html.indexOf('class="caja-actions"') > -1 && html.indexOf('data-act="logout"') > -1 &&
+  html.indexOf('data-act="switch"') > -1 && html.indexOf('data-act="contact"') > -1);
 /* ================= PWA (manifest, íconos y service worker) ================= */
 const mfCaja = JSON.parse(fs.readFileSync(path.join(__dirname, 'manifest.json'), 'utf8'));
 const swCaja = fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8');
@@ -402,14 +397,14 @@ check('el home es la vista del QR (arranca activa)', !!tagHome && tagHome[0].ind
 check('existe la vista de cierre de caja', html.indexOf('id="view-cierre"') > -1);
 check('ya no existe la vista de historial local', html.indexOf('view-historial') === -1);
 check('hay campo para el N° de venta', html.indexOf('id="nroVenta"') > -1);
-check('muestra "vendido hoy" en el home y en el menú',
-  html.indexOf('id="hoyTotal"') > -1 && html.indexOf('id="menuHoyTotal"') > -1);
+check('muestra "vendido hoy" en el home',
+  html.indexOf('id="hoyTotal"') > -1);
 check('el crédito muestra el nombre, el Instagram y el proyecto',
   html.indexOf('Luciano Mendoza') > -1 && html.indexOf('Mendoza Pay') > -1 &&
   html.indexOf('instagram.com/lucianomdz.ok') > -1 && html.indexOf('fa-instagram') > -1);
 check('el Instagram abre en otra pestaña', html.indexOf('target="_blank"') > -1 && html.indexOf('rel="noopener noreferrer"') > -1);
-check('el crédito está en el menú y en el login',
-  html.indexOf('credito credito--login') > -1 && html.indexOf('class="credito"') > -1);
+check('el crédito está en el login',
+  html.indexOf('credito credito--login') > -1);
 check('todo id usado por el JS existe (en el HTML o generado por el render)', (() => {
   const ids = new Set();
   (js.match(/getElementById\('([^']+)'\)/g) || []).forEach(m => ids.add(m.replace(/getElementById\('/, '').replace(/'\)/, '')));
