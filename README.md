@@ -10,9 +10,12 @@ de Zuma**, revisa la compra y confirma el cobro. El cliente recibe la confirmaci
 2. **Home: escanear venta**. La cámara queda encendida, pero **sólo lee cuando tocás Escanear**.
    - También podés tocar **Ingresar ID** y escribir el código (por ejemplo `Z-BF3714FAC2`).
    - Abajo aparecen las **ventas esperando confirmación**; tocás una para abrirla.
-3. **Revisar**: cliente, DNI, productos, total y medio de pago. Si está bien, **Confirmar venta**.
-4. **Confirmada**: se guarda la venta, se genera el cobro en `cobros-caja/AAAA-MM.json` y el cliente
-   recibe la confirmación. Suena el aviso y queda el comprobante en pantalla.
+3. **Revisar**: cliente, DNI, productos, total y medio de pago. Si es **efectivo**, ingresá
+   cuánto entrega el cliente y la pantalla calcula el **vuelto**. Si es transferencia o tarjeta,
+   no se pide efectivo.
+4. **Confirmada**: se guarda la venta con el efectivo recibido y el vuelto (si corresponde), se
+   genera el cobro en `cobros-caja/AAAA-MM.json` y el cliente recibe la confirmación. Suena el aviso
+   y queda el comprobante en pantalla.
 5. **Cierre de caja**: conteo por medio, diferencias, imprimir y guardar.
 
 ## Qué NO hace

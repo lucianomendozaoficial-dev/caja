@@ -648,6 +648,8 @@ const Cobro = (() => {
       numero,
       total: round2(t),
       metodo: state.metodo,
+      recibido: esEfectivo() ? r : null,
+      vuelto: esEfectivo() ? v : null,
       fecha: new Date().toISOString(),
       cajera: state.session ? state.session.nombre : 'Sin asignar',
       caja: CONFIG.cajaName,
@@ -814,6 +816,8 @@ const Cobros = (() => {
     const path = cobrosPath(cobro.fecha);
     const registro = {
       numero: cobro.numero, total: cobro.total, metodo: cobro.metodo,
+      recibido: cobro.recibido !== undefined ? cobro.recibido : null,
+      vuelto: cobro.vuelto !== undefined ? cobro.vuelto : null,
       fecha: cobro.fecha, cajera: cobro.cajera, caja: cobro.caja,
     };
     try {
@@ -1308,6 +1312,10 @@ const Cierre = (() => {
         <div class="kv"><span>N° de venta</span><b>${escapeHtml(cobroNumero(c) || '—')}</b></div>
         <div class="kv"><span>Medio de pago</span><b>${escapeHtml(METODOS[cobroMetodo(c)].label)}</b></div>
         <div class="kv"><span>Total cobrado</span><b>${money(cobroTotal(c))}</b></div>
+        ${cobroMetodo(c) === 'efectivo' && c.recibido !== null && c.recibido !== undefined
+          ? `<div class="kv"><span>Efectivo recibido</span><b>${money(c.recibido)}</b></div>
+             <div class="kv"><span>Vuelto</span><b>${money(c.vuelto || 0)}</b></div>`
+          : ''}
         <div class="kv"><span>Guardado</span><b>${c.pendiente ? 'Pendiente de subir' : 'En ' + escapeHtml(cobrosPath(c.fecha))}</b></div>
         <div class="kv"><span>Cliente</span><b>${escapeHtml(venta ? saleCliente(venta) : '—')}</b></div>
         <div class="kv"><span>DNI</span><b>${escapeHtml(venta ? (saleDni(venta) || '—') : '—')}</b></div>
@@ -1446,6 +1454,10 @@ const Buscar = (() => {
         <div class="kv"><span>Cliente</span><b>${escapeHtml(saleCliente(s))}</b></div>
         <div class="kv"><span>DNI</span><b>${escapeHtml(saleDni(s) || '—')}</b></div>
         <div class="kv"><span>Pago elegido por el cliente</span><b>${escapeHtml(metodoElegido(s) || '—')}</b></div>
+        ${(s.recibido !== null && s.recibido !== undefined)
+          ? `<div class="kv"><span>Efectivo recibido</span><b>${money(s.recibido)}</b></div>
+             <div class="kv"><span>Vuelto</span><b>${money(s.vuelto || 0)}</b></div>`
+          : ''}
       </div>
       <div class="receipt">
         <div class="receipt__head"><div class="receipt__brand">Zuma</div>
@@ -1960,6 +1972,21 @@ const SaleScan = (() => {
       : estado === 'cancelada'
         ? '<span class="chip chip--red"><i class="fa-solid fa-circle-xmark"></i> Cancelada</span>'
         : '<span class="chip chip--amber"><i class="fa-solid fa-clock"></i> Pendiente</span>';
+    const metodo = sale.metodoPago || current && current.metodoPago || 'efectivo';
+    const esEfectivo = metodo === 'efectivo';
+    const cashBlock = (esEfectivo && estado === 'pendiente')
+      ? '<div class="sale-cash" id="saleCashBox">' +
+          '<div class="sale-cash__head"><span><i class="fa-solid fa-money-bill-wave"></i> Efectivo recibido</span><small>Obligatorio para efectivo</small></div>' +
+          '<div class="sale-cash__row">' +
+            '<div class="sale-cash__input"><span>$</span><input type="number" id="saleCashInput" min="0" step="0.01" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>' +
+            '<button class="btn btn--ghost btn--sm" type="button" id="saleCashExact">Exacto</button>' +
+          '</div>' +
+          '<div class="sale-cash__change"><span>Vuelto a entregar</span><b id="saleCashChange">—</b></div>' +
+        '</div>'
+      : (esEfectivo && estado === 'confirmada' && (sale.recibido !== null && sale.recibido !== undefined)
+        ? '<div class="sale-cash sale-cash--done"><div class="sale-cash__head"><span><i class="fa-solid fa-money-bill-wave"></i> Efectivo recibido</span></div>' +
+          '<div class="sale-cash__row"><b>' + money(sale.recibido) + '</b><span>Vuelto: <b>' + money(sale.vuelto || 0) + '</b></span></div></div>'
+        : '');
 
     card.hidden = false;
     card.innerHTML =
@@ -1976,6 +2003,7 @@ const SaleScan = (() => {
       '</div>' +
       '<div class="sale-detail__items">' + rows + '</div>' +
       '<div class="sale-detail__total"><span>Total a cobrar</span><b>' + money(total) + '</b></div>' +
+      cashBlock +
       '<div class="sale-detail__actions">' +
         (estado === 'pendiente'
           ? '<button class="btn btn--primary btn--lg" type="button" id="confirmSaleBtn"><i class="fa-solid fa-circle-check"></i> Confirmar venta</button>'
@@ -1985,6 +2013,26 @@ const SaleScan = (() => {
 
     const confirmBtn = $('confirmSaleBtn');
     if (confirmBtn) confirmBtn.addEventListener('click', confirm);
+    const cashInput = $('saleCashInput');
+    const cashChange = $('saleCashChange');
+    function updateCashChange() {
+      if (!cashInput || !cashChange) return;
+      const raw = String(cashInput.value || '').trim();
+      if (raw === '') { cashChange.textContent = '—'; cashChange.classList.remove('is-short'); return; }
+      const recibido = num(raw);
+      const diff = round2(recibido - total);
+      cashChange.textContent = diff >= 0 ? money(diff) : 'Faltan ' + money(Math.abs(diff));
+      cashChange.classList.toggle('is-short', diff < 0);
+    }
+    if (cashInput) {
+      cashInput.addEventListener('input', updateCashChange);
+      cashInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirm(); });
+      setTimeout(() => { try { cashInput.focus(); } catch (e) {} }, 160);
+    }
+    const exact = $('saleCashExact');
+    if (exact) exact.addEventListener('click', () => {
+      if (cashInput) { cashInput.value = total.toFixed(2); updateCashChange(); cashInput.focus(); }
+    });
     const again = $('scanAgainBtn');
     if (again) again.addEventListener('click', reset);
     card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1992,18 +2040,47 @@ const SaleScan = (() => {
 
   async function confirm() {
     if (!current) return;
+    const metodo = current.metodoPago || 'efectivo';
+    const total = num(current.total);
+    let recibido = null;
+    let vuelto = 0;
+    if (metodo === 'efectivo') {
+      const input = $('saleCashInput');
+      const raw = input ? String(input.value || '').trim() : '';
+      if (raw === '') {
+        setStatus('Ingresá cuánto efectivo entrega el cliente.', true);
+        if (input) input.focus();
+        return;
+      }
+      recibido = round2(num(raw));
+      if (recibido < total) {
+        setStatus('El efectivo recibido no alcanza para cubrir el total.', true);
+        if (input) input.focus();
+        return;
+      }
+      vuelto = round2(recibido - total);
+    }
     const btn = $('confirmSaleBtn');
     if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Confirmando…'; }
     try {
       const res = await ZumaTenant.rpc('zuma_staff_sale_confirm', {
         p_token: DB_TOKEN, p_id: current.id, p_caja: CONFIG.cajaName,
+        p_recibido: recibido, p_vuelto: vuelto,
       });
-      if (!res || !res.ok) throw new Error(res && res.error === 'CANCELADA' ? 'La venta fue cancelada por el cliente.' : 'No se pudo confirmar.');
+      if (!res || !res.ok) {
+        const msg = res && res.error === 'CANCELADA' ? 'La venta fue cancelada por el cliente.'
+          : res && res.error === 'FALTA_RECIBIDO' ? 'Ingresá el efectivo recibido.'
+          : res && res.error === 'RECIBIDO_INSUFICIENTE' ? 'El efectivo recibido no alcanza para el total.'
+          : 'No se pudo confirmar.';
+        throw new Error(msg);
+      }
       const sale = res.sale || current;
       const cobro = {
         numero: sale.id || current.id,
         total: num(sale.total !== undefined ? sale.total : current.total),
         metodo: sale.metodoPago || current.metodoPago || 'efectivo',
+        recibido: recibido,
+        vuelto: vuelto,
         fecha: new Date().toISOString(),
         cajera: state.session ? state.session.nombre : '',
         caja: CONFIG.cajaName,
@@ -2036,7 +2113,7 @@ const SaleScan = (() => {
       await sendBroadcast(cobro.numero);
       beep('ok');
       vibrate([30, 40, 30]);
-      Cobro.showSuccess(cobro, 0, cobro.total, saved);
+      Cobro.showSuccess(cobro, vuelto, recibido !== null ? recibido : cobro.total, saved);
       current = null;
       const card = $('saleDetailCard');
       if (card) card.hidden = true;

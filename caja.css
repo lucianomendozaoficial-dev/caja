@@ -969,3 +969,22 @@ img, svg, video, canvas { max-width: 100%; }
 }
 .main .view { padding-bottom:calc(86px + var(--safe-b)); }
 @media (max-width:600px){ .main .view { padding-bottom:calc(92px + var(--safe-b)); } }
+
+/* Efectivo recibido / vuelto en venta de Zuma */
+.sale-cash{background:#F8FAFC;border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px;}
+.sale-cash__head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
+.sale-cash__head span{font-size:11px;font-weight:900;color:var(--text);display:flex;align-items:center;gap:6px;}
+.sale-cash__head i{color:#059669;}
+.sale-cash__head small{font-size:9px;font-weight:800;color:var(--text-3);text-transform:uppercase;letter-spacing:.4px;}
+.sale-cash__row{display:flex;gap:8px;align-items:stretch;}
+.sale-cash__input{flex:1;display:flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 11px;}
+.sale-cash__input span{color:var(--text-3);font-weight:900;}
+.sale-cash__input input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:18px;font-weight:900;padding:10px 0;color:var(--text);}
+.sale-cash__change{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);}
+.sale-cash__change span{font-size:9px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--text-3);}
+.sale-cash__change b{font-size:20px;font-weight:900;color:#059669;}
+.sale-cash__change b.is-short{color:var(--danger-600);}
+.sale-cash--done .sale-cash__row{justify-content:space-between;align-items:center;font-size:12px;}
+.sale-cash--done .sale-cash__row>b{font-size:15px;}
+.sale-cash--done .sale-cash__row span{color:var(--text-2);font-weight:700;}
+.sale-cash--done .sale-cash__row span b{color:#059669;}
