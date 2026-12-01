@@ -1735,6 +1735,7 @@ const CajaAuth = (() => {
           DB_TOKEN = saved.token;
           state.session = saved;
           state.cajeras = [{ id: staff.id, nombre: staff.nombre, activa: true, role: staff.role }];
+          registrarTurno(saved);
           return saved;
         }
       } catch (e) {
@@ -1796,12 +1797,51 @@ const CajaAuth = (() => {
       state.cajeras = [{ id: res.staff.id, nombre: res.staff.nombre, activa: true, role: res.staff.role }];
       Store.set(LS.session, state.session);
       UI.enter();
+      registrarTurno(state.session);
     } catch (e) {
       if (err) err.textContent = e.message || 'No se pudo abrir la cuenta.';
     }
   }
 
+  async function registrarTurno(session) {
+    if (!session || !session.staffId || !DB_TOKEN) return;
+    try {
+      const current = await ZumaTenant.docGet('turnos.json', DB_TOKEN);
+      const list = Array.isArray(current) ? current : [];
+      const hoy = new Date().toISOString().slice(0, 10);
+      const abierto = list.find(t => t && t.activo && String(t.staffId) === String(session.staffId) && String(t.inicio || '').slice(0, 10) === hoy);
+      if (abierto) return;
+      list.push({
+        id: 'shift_' + session.staffId + '_' + Date.now(),
+        staffId: session.staffId,
+        cajera: session.nombre,
+        caja: CONFIG.cajaName,
+        inicio: session.inicio || new Date().toISOString(),
+        activo: true,
+      });
+      await ZumaTenant.docSet('turnos.json', list, DB_TOKEN);
+    } catch (e) { console.warn('[Caja] Turno no registrado:', e.message); }
+  }
+
+  async function cerrarTurno(session) {
+    if (!session || !session.staffId || !DB_TOKEN) return;
+    try {
+      const current = await ZumaTenant.docGet('turnos.json', DB_TOKEN);
+      const list = Array.isArray(current) ? current : [];
+      let cambio = false;
+      list.forEach(t => {
+        if (t && t.activo && String(t.staffId) === String(session.staffId)) {
+          t.activo = false;
+          t.fin = new Date().toISOString();
+          cambio = true;
+        }
+      });
+      if (cambio) await ZumaTenant.docSet('turnos.json', list, DB_TOKEN);
+    } catch (e) { console.warn('[Caja] Turno no cerrado:', e.message); }
+  }
+
   async function logout() {
+    await cerrarTurno(state.session);
     if (DB_TOKEN) { try { await ZumaTenant.rpc('zuma_staff_logout', { p_token: DB_TOKEN }); } catch (e) {} }
     DB_TOKEN = '';
     state.session = null;

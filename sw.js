@@ -11,7 +11,7 @@
      dentro del QR. Los cobros que no se pudieron subir quedan en una
      cola dentro de la tablet y se suben solos al volver la conexión.
    ================================================================ */
-const VERSION = 'caja-v33';
+const VERSION = 'caja-v34';
 
 const SHELL = [
   './',
