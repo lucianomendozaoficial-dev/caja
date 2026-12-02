@@ -1498,6 +1498,10 @@ const UI = (() => {
       if (historyMuted) return;
       const modal = document.querySelector('.modal.is-open');
       if (modal) { modal.classList.remove('is-open'); return; }
+      const qr = document.getElementById('qrCajeraOverlay');
+      if (qr && qr.classList.contains('is-open')) { try { QR.cerrar(); } catch (e) {} return; }
+      const success = document.getElementById('successOverlay');
+      if (success && success.classList.contains('is-open')) { try { Cobro.hideSuccess(); } catch (e) {} return; }
       const v = e.state && e.state.cajaView;
       if (v && v !== state.view) showView(v, true);
     });
