@@ -1,4 +1,4 @@
-# Caja · Mendoza Pay
+# Caja · Zuma Suite
 
 Tablet de caja del súper. La cajera **elige su cuenta** de la lista y entra; no escribe contraseña.
 Las cuentas las crea el dueño desde **Central Zuma → Cajeras**. Después escanea el **QR de la venta

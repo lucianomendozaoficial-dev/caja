@@ -400,7 +400,7 @@ check('hay campo para el N° de venta', html.indexOf('id="nroVenta"') > -1);
 check('muestra "vendido hoy" en el home',
   html.indexOf('id="hoyTotal"') > -1);
 check('el crédito muestra el nombre, el Instagram y el proyecto',
-  html.indexOf('Luciano Mendoza') > -1 && html.indexOf('Mendoza Pay') > -1 &&
+  html.indexOf('Luciano Mendoza') > -1 && html.indexOf('Zuma Suite') > -1 &&
   html.indexOf('instagram.com/lucianomdz.ok') > -1 && html.indexOf('fa-instagram') > -1);
 check('el Instagram abre en otra pestaña', html.indexOf('target="_blank"') > -1 && html.indexOf('rel="noopener noreferrer"') > -1);
 check('el crédito está en el login',

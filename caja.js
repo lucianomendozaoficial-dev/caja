@@ -1306,7 +1306,7 @@ const Cierre = (() => {
     const venta = state.ventas.find(v => saleNumero(v) === cobroNumero(c)) || null;
     const items = venta ? saleItems(venta) : [];
     document.getElementById('detailModalBody').innerHTML = `
-      <h3 class="modal__title"><i class="fa-solid fa-receipt"></i> Cobro de la caja</h3>
+      <h3 class="modal__title"><i class="fa-solid fa-receipt"></i> Detalle del cobro</h3>
       <p class="modal__sub">${escapeHtml(fmtFechaHora(c.fecha))} · ${escapeHtml(str(c.cajera) || '—')} · ${escapeHtml(str(c.caja) || '')}</p>
       <div class="kv-grid">
         <div class="kv"><span>N° de venta</span><b>${escapeHtml(cobroNumero(c) || '—')}</b></div>
@@ -1488,10 +1488,24 @@ const Buscar = (() => {
    UI / SHELL
    ================================================================ */
 const UI = (() => {
-  let timerId = null, wakeLock = null, retryId = null, hoyId = null;
+  let timerId = null, wakeLock = null, retryId = null, hoyId = null, historyReady = false, historyMuted = false;
 
-  function showView(v) {
+  function initHistory() {
+    if (historyReady) return;
+    historyReady = true;
+    try { history.replaceState({ cajaView: state.view || 'qr' }, ''); } catch (e) {}
+    window.addEventListener('popstate', function (e) {
+      if (historyMuted) return;
+      const modal = document.querySelector('.modal.is-open');
+      if (modal) { modal.classList.remove('is-open'); return; }
+      const v = e.state && e.state.cajaView;
+      if (v && v !== state.view) showView(v, true);
+    });
+  }
+
+  function showView(v, fromHistory) {
     state.view = v;
+    if (!fromHistory && historyReady) { try { history.pushState({ cajaView: v }, ''); } catch (e) {} }
     document.querySelectorAll('.main .view').forEach(s => s.classList.toggle('is-active', s.id === 'view-' + v));
     document.querySelectorAll('.view-tab').forEach(b => b.classList.toggle('is-active', b.dataset.view === v));
     cerrarMenu();
@@ -1618,6 +1632,7 @@ const UI = (() => {
 
   function enter() {
     document.getElementById('loginScreen').classList.add('hidden');
+    initHistory();
     document.getElementById('app').classList.remove('hidden');
     document.getElementById('cajaName').textContent = CONFIG.cajaName;
     const superChip = document.getElementById('cajaSuperName');
@@ -1735,7 +1750,6 @@ const CajaAuth = (() => {
           DB_TOKEN = saved.token;
           state.session = saved;
           state.cajeras = [{ id: staff.id, nombre: staff.nombre, activa: true, role: staff.role }];
-          registrarTurno(saved);
           return saved;
         }
       } catch (e) {
@@ -1797,51 +1811,12 @@ const CajaAuth = (() => {
       state.cajeras = [{ id: res.staff.id, nombre: res.staff.nombre, activa: true, role: res.staff.role }];
       Store.set(LS.session, state.session);
       UI.enter();
-      registrarTurno(state.session);
     } catch (e) {
       if (err) err.textContent = e.message || 'No se pudo abrir la cuenta.';
     }
   }
 
-  async function registrarTurno(session) {
-    if (!session || !session.staffId || !DB_TOKEN) return;
-    try {
-      const current = await ZumaTenant.docGet('turnos.json', DB_TOKEN);
-      const list = Array.isArray(current) ? current : [];
-      const hoy = new Date().toISOString().slice(0, 10);
-      const abierto = list.find(t => t && t.activo && String(t.staffId) === String(session.staffId) && String(t.inicio || '').slice(0, 10) === hoy);
-      if (abierto) return;
-      list.push({
-        id: 'shift_' + session.staffId + '_' + Date.now(),
-        staffId: session.staffId,
-        cajera: session.nombre,
-        caja: CONFIG.cajaName,
-        inicio: session.inicio || new Date().toISOString(),
-        activo: true,
-      });
-      await ZumaTenant.docSet('turnos.json', list, DB_TOKEN);
-    } catch (e) { console.warn('[Caja] Turno no registrado:', e.message); }
-  }
-
-  async function cerrarTurno(session) {
-    if (!session || !session.staffId || !DB_TOKEN) return;
-    try {
-      const current = await ZumaTenant.docGet('turnos.json', DB_TOKEN);
-      const list = Array.isArray(current) ? current : [];
-      let cambio = false;
-      list.forEach(t => {
-        if (t && t.activo && String(t.staffId) === String(session.staffId)) {
-          t.activo = false;
-          t.fin = new Date().toISOString();
-          cambio = true;
-        }
-      });
-      if (cambio) await ZumaTenant.docSet('turnos.json', list, DB_TOKEN);
-    } catch (e) { console.warn('[Caja] Turno no cerrado:', e.message); }
-  }
-
   async function logout() {
-    await cerrarTurno(state.session);
     if (DB_TOKEN) { try { await ZumaTenant.rpc('zuma_staff_logout', { p_token: DB_TOKEN }); } catch (e) {} }
     DB_TOKEN = '';
     state.session = null;
@@ -1917,7 +1892,7 @@ const SaleScan = (() => {
     }
     starting = false;
     if (!inst) {
-      setStatus('No se pudo abrir la cámara. Usá <b>Ingresar ID</b>.', true);
+      setStatus('No se pudo abrir la cámara. Revisá los permisos del teléfono o usá <b>Ingresar ID</b>.', true);
       updateBtn();
       return;
     }
@@ -2426,4 +2401,5 @@ window.addEventListener('online', () => { UI.renderNet(); Cobros.subirPendientes
 window.addEventListener('offline', () => UI.renderNet());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') UI.resume(); });
 
+window.addEventListener('zuma-camera-ready', () => { if (state.session && state.view === 'qr') setTimeout(() => SaleScan.autoStart(), 300); });
 document.addEventListener('DOMContentLoaded', boot);

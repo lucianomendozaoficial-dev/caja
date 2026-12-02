@@ -128,77 +128,8 @@
   }
 
   function installGate() {
-    if (gateShown || installed || isStandalone() || isWebView() || SKIP_INSTALL) return false;
-    if (!isMobileWeb() && !deferredPrompt) return false;
-    gateShown = true;
-
-    const el = overlay(
-      '<img class="zo-appicon" src="' + ICON + '" alt="">' +
-      '<div class="zo-kicker">Aplicación web instalable</div>' +
-      '<h2 class="zo-title">Instalá ' + APP + ' para usar</h2>' +
-      '<p class="zo-text">Para entrar necesitás instalar la app. Se abre en pantalla completa, sin barra del navegador y queda en tu celular.</p>' +
-      '<ul class="zo-list">' +
-        '<li><i class="fa-solid fa-bolt"></i> Abre más rápido</li>' +
-        '<li><i class="fa-solid fa-expand"></i> Pantalla completa</li>' +
-        '<li><i class="fa-solid fa-wifi"></i> Funciona mejor con internet inestable</li>' +
-      '</ul>' +
-      '<div class="zo-steps" id="zoSteps"></div>' +
-      '<button class="zo-btn" type="button" id="zoInstallBtn"><i class="fa-solid fa-download"></i> Instalar app</button>' +
-      '<button class="zo-btn zo-btn--ghost" type="button" id="zoIOSDone" style="display:none;">Ya la instalé, abrir</button>' +
-      '<button class="zo-btn zo-btn--ghost" type="button" id="zoContinueBrowser" style="display:none;">Seguir en el navegador</button>' +
-      '<div class="zo-note">¿No aparece el botón? Abrí el menú del navegador y elegí “Instalar app” o “Agregar a pantalla de inicio”.</div>'
-    );
-    const btn = $('#zoInstallBtn');
-    const steps = $('#zoSteps');
-    const iosDone = $('#zoIOSDone');
-    const continueBrowser = $('#zoContinueBrowser');
-
-    if (isIOS()) {
-      iosDone.style.display = 'flex';
-      iosDone.onclick = () => {
-        removeOverlay(el);
-        gateShown = false;
-        showPermissions();
-      };
-    }
-
-    // Si el navegador no ofrece instalación, no dejamos al usuario encerrado.
-    setTimeout(() => {
-      if (!deferredPrompt && !installed && !isIOS()) {
-        continueBrowser.style.display = 'flex';
-      }
-    }, 4000);
-    continueBrowser.onclick = () => {
-      removeOverlay(el);
-      gateShown = false;
-      showPermissions();
-    };
-
-    btn.addEventListener('click', async () => {
-      if (deferredPrompt) {
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Abriendo instalador…';
-        try {
-          deferredPrompt.prompt();
-          const choice = await deferredPrompt.userChoice;
-          if (choice && choice.outcome === 'accepted') {
-            installed = true;
-          }
-        } catch (e) {}
-        deferredPrompt = null;
-        btn.disabled = false;
-        if (!installed) {
-          btn.innerHTML = '<i class="fa-solid fa-download"></i> Instalar app';
-        }
-        return;
-      }
-      steps.classList.add('is-on');
-      steps.innerHTML = isIOS()
-        ? '<b>En iPhone/iPad:</b> abrí <b>Safari</b>, tocá <b>Compartir</b> (el cuadrado con flecha) y elegí <b>“Agregar a pantalla de inicio”</b>. Después abrí el ícono de ' + APP + '.'
-        : '<b>En Android:</b> abrí el menú <b>⋮</b> del navegador y tocá <b>“Instalar app”</b> o <b>“Agregar a pantalla de inicio”</b>.';
-    });
-
-    return true;
+    /* La instalación es opcional. */
+    return false;
   }
 
   function showInstalled() {
@@ -269,6 +200,7 @@
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
         stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
         markDone('camera');
+        try { window.dispatchEvent(new CustomEvent('zuma-camera-ready')); } catch (e) {}
         return true;
       } catch (e) { return false; }
     }
@@ -304,13 +236,7 @@
   }
 
   function start() {
-    if (isStandalone() || isWebView() || SKIP_INSTALL) {
-      setTimeout(showPermissions, 900);
-      return;
-    }
-    if (!installGate()) {
-      if (!gateShown && !installed) setTimeout(showPermissions, 900);
-    }
+    setTimeout(showPermissions, 900);
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {

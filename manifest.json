@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Caja · Mendoza Pay",
+  "name": "Caja · Zuma Suite",
   "short_name": "Caja",
-  "description": "Caja · Mendoza Pay: QR de la cajera para autorizar el pago, total a cobrar, calculadora de vuelto y cierre de caja.",
+  "description": "Caja · Zuma Suite: QR de la cajera para autorizar el pago, total a cobrar, calculadora de vuelto y cierre de caja.",
   "lang": "es-AR",
   "dir": "ltr",
   "start_url": "./index.html",
